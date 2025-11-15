@@ -60,6 +60,16 @@
           </div>
 
           <h4 class="title title-3">Carte des Déplacements</h4>
+
+          <div class="map-filters">
+            <select id="presidentFilter" onchange="updateView()">
+              <option value="All">Tous les Dirigeants</option>
+            </select>
+            <select id="yearFilter" onchange="updateView()">
+              <option value="All">Toutes les Années</option>
+            </select>
+          </div>
+
           <div class="map-layout-container">
             <div id="map-container">
               <div id="map"></div>

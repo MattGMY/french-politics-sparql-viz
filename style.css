@@ -20,7 +20,9 @@ img {
   pointer-events: none;
 }
 a img,
-.person-card img {
+.person-card img,
+.leaflet-container img {
+  /* <-- CORRECTION POUR LES BOUTONS +/- */
   pointer-events: auto;
 }
 
@@ -104,7 +106,7 @@ a:hover {
 
 .title-1 {
   top: 250px;
-  left: 250px;
+  left: 250px; /* Note: Pensez à utiliser 'vw' pour la responsivité */
   width: 45%;
 }
 .chart-container {
@@ -121,7 +123,7 @@ a:hover {
 
 .title-2 {
   top: 950px;
-  left: 1050px;
+  left: 1050px; /* Note: Pensez à utiliser 'vw' */
   width: 90%;
 }
 
@@ -140,13 +142,37 @@ a:hover {
 
 .title-3 {
   top: 1830px;
-  left: 350px;
+  left: 350px; /* Note: Pensez à utiliser 'vw' */
   width: 60%;
 }
 
+/* --- STYLES POUR LES FILTRES AJOUTÉS --- */
+.map-filters {
+  position: absolute;
+  top: 1830px; /* Aligné avec le titre 3 */
+  right: 5vw;
+  width: 90%; /* Occupe la largeur de la carte */
+  max-width: 1400px;
+  z-index: 20;
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end; /* Aligne les filtres à droite */
+}
+
+.map-filters select {
+  padding: 0.5rem;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+  font-family: "Encode Sans Condensed", sans-serif;
+  font-size: 1rem;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+/* --- FIN DES STYLES AJOUTÉS --- */
+
 .map-layout-container {
   position: absolute;
-  top: 1875px;
+  top: 1875px; /* Décalé pour laisser place aux filtres */
   right: 5vw;
   display: flex;
   flex-direction: row;

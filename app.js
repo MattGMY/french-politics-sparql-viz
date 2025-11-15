@@ -210,10 +210,11 @@ function renderPersonneTimeline(data) {
 }
 
 // ==========================================================
-// 6. LOGIQUE POUR LA CARTE (Clusters)
+// 6. LOGIQUE POUR LA CARTE (Clusters) - AVEC FILTRES
 // ==========================================================
 let map;
 let markersCluster;
+let allDeplacementsData = []; // Variable globale pour stocker TOUTES les données
 
 function initMap() {
   if (!document.getElementById("map")) return;
@@ -233,6 +234,52 @@ function initMap() {
   map.addLayer(markersCluster);
 }
 
+// NOUVEAU : Remplir les menus déroulants
+function initFilters() {
+  const presSelect = document.getElementById("presidentFilter");
+  const yearSelect = document.getElementById("yearFilter");
+  if (!presSelect || !yearSelect) return;
+
+  const presidents = [
+    ...new Set(allDeplacementsData.map((d) => d.politicienLabel.value)),
+  ].sort();
+
+  const years = [
+    ...new Set(
+      allDeplacementsData
+        .map((d) => d.dateRaw.value.substring(d.dateRaw.value.length - 4))
+        .filter((year) => !isNaN(year) && year > 1940 && year < 2030)
+    ),
+  ].sort((a, b) => b - a); // Trie de la plus récente à la plus ancienne
+
+  presidents.forEach((p) => {
+    presSelect.innerHTML += `<option value="${p}">${p}</option>`;
+  });
+  years.forEach((y) => {
+    yearSelect.innerHTML += `<option value="${y}">${y}</option>`;
+  });
+}
+
+// NOUVEAU : Fonction globale pour mettre à jour la vue (appelée par les <select>)
+function updateView() {
+  const selectedPres = document.getElementById("presidentFilter").value;
+  const selectedYear = document.getElementById("yearFilter").value;
+
+  const filteredData = allDeplacementsData.filter((row) => {
+    const year = row.dateRaw.value.substring(row.dateRaw.value.length - 4);
+
+    const presMatch =
+      selectedPres === "All" || row.politicienLabel.value === selectedPres;
+    const yearMatch = selectedYear === "All" || year === selectedYear;
+
+    return presMatch && yearMatch;
+  });
+
+  renderMap(filteredData);
+  renderLegend(filteredData); // Met aussi à jour la légende
+}
+
+// renderMap est maintenant appelée par updateView
 function renderMap(data) {
   if (!data || !map || !markersCluster) return;
   markersCluster.clearLayers();
@@ -266,12 +313,14 @@ function renderMap(data) {
   });
 }
 
+// renderLegend est maintenant appelée par updateView
 function renderLegend(data) {
   if (!data) return;
   const legendContainer = document.getElementById("map-legend");
   if (!legendContainer) return;
 
   legendContainer.innerHTML = "";
+
   const presidents = [
     ...new Set(data.map((d) => d.politicienLabel.value)),
   ].sort();
@@ -288,7 +337,7 @@ function renderLegend(data) {
 }
 
 // ==========================================================
-// 7. LANCEMENT
+// 7. LANCEMENT (MODIFIÉ)
 // ==========================================================
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -300,9 +349,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   ]);
 
   if (deplacementsData) {
+    allDeplacementsData = deplacementsData; // Stocke les données
     renderBarChart(deplacementsData);
-    renderMap(deplacementsData);
-    renderLegend(deplacementsData);
+    initFilters(); // Remplit les filtres
+    updateView(); // Affiche la carte initiale (Tout + Tout)
   }
   if (personnesData) {
     renderPersonneTimeline(personnesData);
