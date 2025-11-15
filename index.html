@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Les déplacements politique</title>
+
+    <link rel="stylesheet" href="./style.css" />
+
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css"
+    />
+  </head>
+  <body>
+    <main>
+      <div class="home">
+        <img src="./images/Logo déplacement politique.png" class="logo" />
+        <div class="description">
+          <h4>
+            Dans le cadre du cours
+            <span style="color: #a72103"
+              >Représentation des connaissances sur le web</span
+            >
+            <br />de M. Joe RAAD, nous avons réalisé un projet de traitement et
+            analyse de données afin de répondre à la question de
+            <br />l'évolution des déplacements politiques en France.
+          </h4>
+          <h4 style="color: #ffffff; margin-top: 25px; font-size: 2rem">
+            Aëlig JIMENEZ & Matthieu GAYMAY
+          </h4>
+        </div>
+        <a href="#personnes">
+          <img width="50" src="./images/marqueur.png" />
+          <p>
+            Démarrer<br />
+            l'exploration
+          </p>
+        </a>
+      </div>
+
+      <div id="personnes">
+        <h4 style="color: #202020; margin-bottom: 2rem">
+          Timeline des Déplacements
+        </h4>
+        <div class="chart-container">
+          <canvas id="timelineChart"></canvas>
+        </div>
+
+        <h4 style="color: #202020; margin-top: 4rem; margin-bottom: 2rem">
+          Succession des Dirigeants
+        </h4>
+        <div class="timeline-container-wrapper">
+          <div id="personne-timeline-container"></div>
+        </div>
+
+        <h4 style="color: #202020; margin-top: 4rem; margin-bottom: 2rem">
+          Carte des Déplacements
+        </h4>
+        <div class="map-layout-container">
+          <div id="map-container">
+            <div id="map"></div>
+          </div>
+          <div id="legend-container">
+            <h5
+              style="
+                color: #202020;
+                text-align: center;
+                font-family: 'Encode Sans Condensed', sans-serif;
+              "
+            >
+              Légende
+            </h5>
+            <div id="map-legend"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
