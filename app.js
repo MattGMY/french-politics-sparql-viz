@@ -1,11 +1,5 @@
-// ==========================================================
-// 1. CONFIGURATION
-// ==========================================================
+const GRAPHDB_ENDPOINT = "http://127.0.0.1:7200/repositories/rcw";
 
-// ⚠️ REMPLACEZ CECI PAR L'URL DE VOTRE REPOSITORY GRAPHDB
-const GRAPHDB_ENDPOINT = "http://localhost:7200/repositories/evolution-deplacement-politique";
-
-// Palette de couleurs (pour la carte et la légende)
 const colors = {
   "Charles de Gaulle": "#0d47a1",
   "Georges Pompidou": "#e65100",
@@ -25,44 +19,73 @@ function getColor(name) {
   return colors["Autre"];
 }
 
-// ==========================================================
-// 2. DÉFINITION DES REQUÊTES SPARQL
-// ==========================================================
-
 const SPARQL_QUERY_DEPLACEMENTS = `
 PREFIX owl: <http://www.w3.org/2002/07/owl#>
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX edp: <https://cours.iut-orsay.fr/evolutions-deplacements-politiques/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
-SELECT (COUNT(DISTINCT ?deplacement) AS ?nbDéplacement) ?guerreLabel ?politicienLabel ?paysLabel ?dateRaw ?lat ?lon
+SELECT 
+    (COUNT(DISTINCT ?deplacement) AS ?nbDéplacement) 
+    ?guerreLabel
+    ?guerre
+    ?politicienLabel 
+    ?paysLabel 
+    ?lieuLabel  
+    ?lieuPoint  
+    ?dateRaw 
+    ?lat
+    ?lon
+    ?detail
 WHERE {
-    ?deplacement rdf:type             edp:Déplacement ;
-                 edp:personnalité     ?personne ;
-                 edp:dateDébut        ?dateRaw ;
-                 edp:pays_temp        ?paysLabel ;
-                 edp:pays             ?paysURI .
+    ?deplacement rdf:type        edp:Déplacement ;
+                 edp:personnalité ?personne ;
+                 edp:dateDébut    ?dateRaw ;
+                 edp:pays_temp    ?paysLabel ;
+                 edp:pays         ?paysURI .
 
-    ?paysURI    rdf:type    edp:Pays ;
-                owl:sameAs    ?shrPays .
+    OPTIONAL { ?deplacement edp:détail ?detail . }
+
+    OPTIONAL {
+        ?deplacement edp:lieu_temp ?lieuLabel .
+        
+        OPTIONAL {
+          ?lieuURI  rdf:type    edp:Lieu ;
+                    rdfs:label  ?lieuLabel .
+          
+          OPTIONAL { ?lieuURI edp:point ?lieuPoint . }
+        }
+    }
+
+    ?paysURI     rdf:type    edp:Pays ;
+                 owl:sameAs  ?shrPays .
     
     OPTIONAL {
-        ?guerre     rdf:type    edp:Guerre ;
-                    rdfs:label  ?guerreLabel ;
-                    edp:lieu    ?shrPays .
-        OPTIONAL { ?guerre edp:dateDebut ?debut . }
-        OPTIONAL { ?guerre edp:dateFin ?fin . }
+        ?guerre    rdf:type    edp:Guerre ;
+                   rdfs:label  ?guerreLabel ;
+                   edp:lieu    ?shrPays .
         
-        FILTER ( 
-            (!bound(?debut) || ?dateRaw >= ?debut) && 
-            (!bound(?fin) || ?dateRaw <= ?fin) 
-        )
+        ?guerre edp:dateDebut ?debut .
+        ?guerre edp:dateFin ?fin .
+        
+        BIND(STR(?dateRaw) AS ?dateString)
+        BIND(
+            CONCAT(
+                SUBSTR(?dateString, 7, 4), "-", 
+                SUBSTR(?dateString, 4, 2), "-", 
+                SUBSTR(?dateString, 1, 2)
+            ) 
+        AS ?dateISO)
+        BIND(xsd:date(?dateISO) AS ?dateDeplacement)
+        
+        FILTER ( ?dateDeplacement >= ?debut && ?dateDeplacement <= ?fin )
     }
 
     ?personne rdfs:label ?politicienLabel .
-    ?paysURI edp:latitude ?lat ; edp:longitude ?lon .
+    ?paysURI edp:latitude ?lat ; edp:longitude ?lon . 
 } 
-Group By ?guerreLabel ?politicienLabel ?paysLabel ?dateRaw ?lat ?lon
+Group By ?guerreLabel ?guerre ?politicienLabel ?paysLabel ?lieuLabel ?lieuPoint ?dateRaw ?lat ?lon ?detail
 ORDER BY ?dateRaw
 `;
 
@@ -72,31 +95,30 @@ PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX edp: <https://cours.iut-orsay.fr/evolutions-deplacements-politiques/>
 
-SELECT DISTINCT ?personneLabel ?image ?dateDebut ?dateFin ?personneRemplacéLabel ?roleLabel
+SELECT DISTINCT ?personneLabel ?image ?dateDebut ?dateFin ?personneRemplacéLabel ?roleLabel ?personneWikidataURL
 WHERE {
     ?personne a edp:Personne ;
-              	rdfs:label ?personneLabel ;
-              	edp:image ?image ;
-              	edp:fonction ?fonction .
+              rdfs:label ?personneLabel ;
+              edp:image ?image ;
+              edp:fonction ?fonction .
     
-    ?fonction 	rdfs:label	?roleLabel ;
-        		edp:dateDebut ?dateDebut ;
-    			edp:dateFin ?dateFin .
+    OPTIONAL { ?personne owl:sameAs ?personneWikidataURL . }
+              
+    ?fonction   rdfs:label  ?roleLabel ;
+                edp:dateDebut ?dateDebut ;
+                edp:dateFin ?dateFin .
     
     Optional {
         ?fonction edp:remplace ?remplace .
         
         ?remplacé a edp:Personne ;
-        			owl:sameAs ?remplace ;
-        			rdfs:label ?personneRemplacéLabel .
+                  owl:sameAs ?remplace ;
+                  rdfs:label ?personneRemplacéLabel .
     } 
 }
 ORDER BY ?dateDebut
 `;
 
-// ==========================================================
-// 3. FONCTION DE CONNEXION (Fetch)
-// ==========================================================
 async function fetchGraphDBData(query, queryName) {
   console.log(`Connexion à GraphDB pour : ${queryName}`);
   const url =
@@ -120,16 +142,16 @@ async function fetchGraphDBData(query, queryName) {
   }
 }
 
-// ==========================================================
-// 4. LOGIQUE GRAPHIQUE BARRES (Texte en NOIR)
-// ==========================================================
 function processDataForBarChart(data) {
   const countsPerYear = {};
   data.forEach((item) => {
     const dateStr = item.dateRaw.value;
-    if (!dateStr || dateStr.length < 4) return;
-    const yearStr = dateStr.substring(dateStr.length - 4);
+    if (!dateStr) return;
+    const match = dateStr.match(/\d{4}/);
+    if (!match) return;
+    const yearStr = match[0];
     const yearNum = parseInt(yearStr, 10);
+
     if (!isNaN(yearNum) && yearNum > 1940 && yearNum < 2030) {
       const year = yearStr;
       if (!countsPerYear[year]) countsPerYear[year] = 0;
@@ -147,9 +169,7 @@ function renderBarChart(data) {
   if (!data) return;
   const { labels, values } = processDataForBarChart(data);
   const ctx = document.getElementById("timelineChart").getContext("2d");
-
-  const textColor = "#000000"; // Texte en noir
-
+  const textColor = "#000000";
   new Chart(ctx, {
     type: "bar",
     data: {
@@ -191,9 +211,6 @@ function renderBarChart(data) {
   });
 }
 
-// ==========================================================
-// 5. LOGIQUE TIMELINE PERSONNES (Dirigeants)
-// ==========================================================
 function formatDate(dateString) {
   const date = new Date(dateString);
   return date.toLocaleDateString("fr-FR", {
@@ -215,39 +232,58 @@ function renderPersonneTimeline(data) {
     const remplace = item.personneRemplacéLabel
       ? `<p class="replaced">Remplace :<br><strong>${item.personneRemplacéLabel.value}</strong></p>`
       : "";
-
-    
     const role = item.roleLabel ? item.roleLabel.value : "Rôle non défini";
+
+    const url = item.personneWikidataURL ? item.personneWikidataURL.value : null;
+
+    let nomHtml;
+    if (url) {
+      nomHtml = `<h5><a href="${url}" target="_blank" rel="noopener noreferrer" title="Voir la page de ${nom}">${nom}</a></h5>`;
+    } else {
+      nomHtml = `<h5>${nom}</h5>`;
+    }
+
     container.innerHTML += `
-            <div class="person-card">
-                <img src="${image}" alt="${nom}" />
-                <h5>${nom}</h5>
-                <span class="role">${role}</span> 
-                <p class="dates">${debut} - ${fin}</p>
-                ${remplace}
-            </div>
-        `;
+                  <div class="person-card">
+                      <img src="${image}" alt="${nom}" />
+                      ${nomHtml}
+                      <span class="role">${role}</span> 
+                      <p class="dates">${debut} - ${fin}</p>
+                      ${remplace}
+                  </div>
+              `;
   });
 }
 
-// ==========================================================
-// 6. LOGIQUE POUR LA CARTE (Clusters) - AVEC FILTRES
-// ==========================================================
 let map;
 let markersCluster;
-let allDeplacementsData = []; // Variable globale pour stocker TOUTES les données
+let allDeplacementsData = [];
+
+function parseWKTPoint(wktString) {
+  if (!wktString || !wktString.includes("POINT")) {
+    return null;
+  }
+  try {
+    const coords = wktString.replace("POINT(", "").replace(")", "").split(" ");
+    const lon = parseFloat(coords[0]);
+    const lat = parseFloat(coords[1]);
+    if (isNaN(lat) || isNaN(lon)) return null;
+    return [lat, lon];
+  } catch (e) {
+    console.warn("Impossible de parser la coordonnée WKT:", wktString, e);
+    return null;
+  }
+}
 
 function initMap() {
   if (!document.getElementById("map")) return;
   map = L.map("map").setView([20, 10], 2);
-
   L.tileLayer(
     "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
     {
       attribution: "&copy; OpenStreetMap &copy; CARTO",
     }
   ).addTo(map);
-
   markersCluster = L.markerClusterGroup({
     maxClusterRadius: 50,
     spiderfyOnMaxZoom: true,
@@ -255,23 +291,34 @@ function initMap() {
   map.addLayer(markersCluster);
 }
 
-// NOUVEAU : Remplir les menus déroulants
 function initFilters() {
   const presSelect = document.getElementById("presidentFilter");
   const yearSelect = document.getElementById("yearFilter");
-  if (!presSelect || !yearSelect) return;
+  const warSelect = document.getElementById("warFilter");
+  if (!presSelect || !yearSelect || !warSelect) return;
 
   const presidents = [
     ...new Set(allDeplacementsData.map((d) => d.politicienLabel.value)),
   ].sort();
-
+  
   const years = [
     ...new Set(
       allDeplacementsData
-        .map((d) => d.dateRaw.value.substring(d.dateRaw.value.length - 4))
-        .filter((year) => !isNaN(year) && year > 1940 && year < 2030)
+        .map((d) => {
+          const match = d.dateRaw.value.match(/\d{4}/);
+          return match ? match[0] : null;
+        })
+        .filter((year) => year && !isNaN(year) && year > 1940 && year < 2030)
     ),
-  ].sort((a, b) => b - a); // Trie de la plus récente à la plus ancienne
+  ].sort((a, b) => b - a);
+
+  const wars = [
+    ...new Set(
+      allDeplacementsData
+        .map((d) => (d.guerreLabel ? d.guerreLabel.value : null))
+        .filter((g) => g !== null)
+    ),
+  ].sort();
 
   presidents.forEach((p) => {
     presSelect.innerHTML += `<option value="${p}">${p}</option>`;
@@ -279,102 +326,126 @@ function initFilters() {
   years.forEach((y) => {
     yearSelect.innerHTML += `<option value="${y}">${y}</option>`;
   });
+
+  wars.forEach((w) => {
+    warSelect.innerHTML += `<option value="${w}">${w}</option>`;
+  });
 }
 
-// NOUVEAU : Fonction globale pour mettre à jour la vue (appelée par les <select>)
 function updateView() {
   const selectedPres = document.getElementById("presidentFilter").value;
   const selectedYear = document.getElementById("yearFilter").value;
+  const selectedWar = document.getElementById("warFilter").value;
 
   const filteredData = allDeplacementsData.filter((row) => {
-    const year = row.dateRaw.value.substring(row.dateRaw.value.length - 4);
+    const match = row.dateRaw.value.match(/\d{4}/);
+    const year = match ? match[0] : null;
+    const guerre = row.guerreLabel ? row.guerreLabel.value : null;
 
     const presMatch =
       selectedPres === "All" || row.politicienLabel.value === selectedPres;
     const yearMatch = selectedYear === "All" || year === selectedYear;
 
-    return presMatch && yearMatch;
+    let warMatch = true;
+    if (selectedWar === "All") {
+      warMatch = true;
+    } else if (selectedWar === "PeaceOnly") {
+      warMatch = (guerre === null);
+    } else if (selectedWar === "WarOnly") {
+      warMatch = (guerre !== null);
+    } else {
+      warMatch = (guerre === selectedWar);
+    }
+
+    return presMatch && yearMatch && warMatch;
   });
 
   renderMap(filteredData);
-  renderLegend(filteredData); // Met aussi à jour la légende
+  renderLegend(filteredData);
 }
 
-// renderMap est maintenant appelée par updateView
 function renderMap(data) {
   if (!data || !map || !markersCluster) return;
   markersCluster.clearLayers();
-
   data.forEach((row) => {
-    if (!row.lat || !row.lon) return;
+    let coordinates;
+    let locationLabel;
 
-    const lat = parseFloat(row.lat.value);
-    const lon = parseFloat(row.lon.value);
+    if (row.lieuPoint) {
+      coordinates = parseWKTPoint(row.lieuPoint.value);
+    }
+
+    if (!coordinates) {
+      if (!row.lat || !row.lon) return;
+      coordinates = [parseFloat(row.lat.value), parseFloat(row.lon.value)];
+    }
+
+    const pays = row.paysLabel ? row.paysLabel.value : "Lieu inconnu";
+    const lieu = row.lieuLabel ? row.lieuLabel.value : null;
+    if (lieu && lieu !== pays) {
+      locationLabel = `${lieu}, ${pays}`;
+    } else {
+      locationLabel = pays;
+    }
+
     const nom = row.politicienLabel.value;
-    const pays = row.paysLabel.value;
     const date = row.dateRaw.value;
     const isGuerre = row.guerreLabel ? true : false;
     const guerre = row.guerreLabel ? row.guerreLabel.value : "";
     const color = getColor(nom);
-
+    
+    const detailHtml = row.detail 
+      ? `ℹ️ ${row.detail.value}<br>` 
+      : "";
+      
     const customIcon = L.divIcon({
       className: "custom-marker",
       html: `<div style="background-color:${color}; width:100%; height:100%; border-radius:50%;"></div>`,
       iconSize: [14, 14],
       iconAnchor: [7, 7],
     });
-
-    const marker = L.marker([lat, lon], { icon: customIcon }).bindPopup(`
+    
+    const marker = L.marker(coordinates, { icon: customIcon }).bindPopup(`
                 <strong style="color: ${color}">${nom}</strong><br>
-                📍 ${pays}<br>
+                📍 ${locationLabel}<br> 
+                ${detailHtml}
                 📅 ${date}<br>
                 ${isGuerre ? "⚠️ <b>Zone de guerre</b><br>" + guerre : ""}
-            `);
-
+              `);
     markersCluster.addLayer(marker);
   });
 }
 
-// renderLegend est maintenant appelée par updateView
 function renderLegend(data) {
   if (!data) return;
   const legendContainer = document.getElementById("map-legend");
   if (!legendContainer) return;
-
   legendContainer.innerHTML = "";
-
   const presidents = [
     ...new Set(data.map((d) => d.politicienLabel.value)),
   ].sort();
-
   presidents.forEach((pres) => {
     const color = getColor(pres);
     legendContainer.innerHTML += `
-            <div class="legend-item">
-                <span class="dot" style="background-color:${color};"></span>
-                ${pres}
-            </div>
-        `;
+                <div class="legend-item">
+                    <span class="dot" style="background-color:${color};"></span>
+                    ${pres}
+                </div>
+            `;
   });
 }
 
-// ==========================================================
-// 7. LANCEMENT (MODIFIÉ)
-// ==========================================================
-
 document.addEventListener("DOMContentLoaded", async () => {
   initMap();
-
   const [deplacementsData, personnesData] = await Promise.all([
     fetchGraphDBData(SPARQL_QUERY_DEPLACEMENTS, "Déplacements"),
     fetchGraphDBData(SPARQL_QUERY_PERSONNES, "Personnes"),
   ]);
-
   if (deplacementsData) {
-    allDeplacementsData = deplacementsData; // Stocke les données
+    allDeplacementsData = deplacementsData;
     renderBarChart(deplacementsData);
-    initFilters(); // Remplit les filtres
-    updateView(); // Affiche la carte initiale (Tout + Tout)
+    initFilters();
+    updateView();
   }
   if (personnesData) {
     renderPersonneTimeline(personnesData);

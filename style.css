@@ -16,13 +16,15 @@ body {
   overflow-x: hidden;
 }
 
+a{
+  text-decoration: none;
+}
+
 img {
   pointer-events: none;
 }
 a img,
-.person-card img,
-.leaflet-container img {
-  /* <-- CORRECTION POUR LES BOUTONS +/- */
+.person-card img{
   pointer-events: auto;
 }
 
@@ -54,7 +56,7 @@ a img,
   border-radius: 15px;
 }
 
-a {
+.home a {
   margin-top: 12vh;
   display: flex;
   gap: 2rem;
@@ -73,7 +75,7 @@ a {
   text-decoration: none;
 }
 
-a:hover {
+.home :hover {
   background-color: #272727;
   transition: all 0.2s ease-in-out;
 }
@@ -106,7 +108,7 @@ a:hover {
 
 .title-1 {
   top: 250px;
-  left: 250px; /* Note: Pensez à utiliser 'vw' pour la responsivité */
+  left: 250px;
   width: 45%;
 }
 .chart-container {
@@ -123,7 +125,7 @@ a:hover {
 
 .title-2 {
   top: 950px;
-  left: 1050px; /* Note: Pensez à utiliser 'vw' */
+  left: 1050px;
   width: 90%;
 }
 
@@ -132,7 +134,6 @@ a:hover {
   top: 1000px;
   left: 5vw;
   width: 90%;
-  max-width: 1400px;
   overflow-x: auto;
   background: #f0f0f0;
   border: 1px solid #ddd;
@@ -142,21 +143,22 @@ a:hover {
 
 .title-3 {
   top: 1830px;
-  left: 350px; /* Note: Pensez à utiliser 'vw' */
+  left: 350px;
   width: 60%;
 }
 
-/* --- STYLES POUR LES FILTRES AJOUTÉS --- */
 .map-filters {
   position: absolute;
-  top: 1830px; /* Aligné avec le titre 3 */
-  right: 5vw;
-  width: 90%; /* Occupe la largeur de la carte */
+  top: 1830px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90%;
   max-width: 1400px;
   z-index: 20;
   display: flex;
   gap: 1rem;
-  justify-content: flex-end; /* Aligne les filtres à droite */
+  justify-content: center;
+  pointer-events: auto;
 }
 
 .map-filters select {
@@ -167,13 +169,14 @@ a:hover {
   font-size: 1rem;
   background: #fff;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  min-width: 160px;
 }
-/* --- FIN DES STYLES AJOUTÉS --- */
 
 .map-layout-container {
   position: absolute;
-  top: 1875px; /* Décalé pour laisser place aux filtres */
-  right: 5vw;
+  top: 1875px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -245,9 +248,9 @@ a:hover {
 
 #map-container {
   flex: 3;
-  min-width: 400px;
   height: 600px;
 }
+
 #map {
   width: 100%;
   height: 100%;
@@ -266,9 +269,11 @@ a:hover {
   font-family: "Encode Sans Condensed", sans-serif;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
 }
+
 #legend-container h5 {
   color: #000000;
 }
+
 .legend-item {
   font-size: 1.1rem;
   margin-bottom: 8px;
@@ -276,6 +281,7 @@ a:hover {
   align-items: center;
   color: #000000;
 }
+
 .dot {
   height: 15px;
   width: 15px;
@@ -285,6 +291,7 @@ a:hover {
   border: 1px solid #fff;
   box-shadow: 0 0 3px rgba(0, 0, 0, 0.5);
 }
+
 .custom-marker {
   border-radius: 50%;
   border: 1px solid white;
