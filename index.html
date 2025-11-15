@@ -47,39 +47,27 @@
         </a>
       </div>
 
-      <div id="personnes">
-        <h4 style="color: #202020; margin-bottom: 2rem">
-          Timeline des Déplacements
-        </h4>
-        <div class="chart-container">
-          <canvas id="timelineChart"></canvas>
-        </div>
-
-        <h4 style="color: #202020; margin-top: 4rem; margin-bottom: 2rem">
-          Succession des Dirigeants
-        </h4>
-        <div class="timeline-container-wrapper">
-          <div id="personne-timeline-container"></div>
-        </div>
-
-        <h4 style="color: #202020; margin-top: 4rem; margin-bottom: 2rem">
-          Carte des Déplacements
-        </h4>
-        <div class="map-layout-container">
-          <div id="map-container">
-            <div id="map"></div>
+      <div class="content">
+        <div id="personnes">
+          <h4 class="title title-1">Une année phare : 2003</h4>
+          <div class="chart-container">
+            <canvas id="timelineChart"></canvas>
           </div>
-          <div id="legend-container">
-            <h5
-              style="
-                color: #202020;
-                text-align: center;
-                font-family: 'Encode Sans Condensed', sans-serif;
-              "
-            >
-              Légende
-            </h5>
-            <div id="map-legend"></div>
+
+          <h4 class="title title-2">Succession des Dirigeants</h4>
+          <div class="timeline-container-wrapper">
+            <div id="personne-timeline-container"></div>
+          </div>
+
+          <h4 class="title title-3">Carte des Déplacements</h4>
+          <div class="map-layout-container">
+            <div id="map-container">
+              <div id="map"></div>
+            </div>
+            <div id="legend-container">
+              <h5>Légende</h5>
+              <div id="map-legend"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -88,7 +76,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
-
     <script src="./app.js"></script>
   </body>
 </html>

@@ -29,8 +29,6 @@ function getColor(name) {
 // 2. DÉFINITION DES REQUÊTES SPARQL
 // ==========================================================
 
-// --- Requête 1 : Pour le graphique ET LA CARTE ---
-// Récupère toutes les infos sur les déplacements
 const SPARQL_QUERY_DEPLACEMENTS = `
 PREFIX edp: <https://cours.iut-orsay.fr/evolutions-deplacements-politiques/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -42,20 +40,13 @@ WHERE {
                  edp:dateDébut ?dateRaw ;
                  edp:pays_temp ?paysLabel ;
                  edp:pays ?paysURI .
-    
     ?personne rdfs:label ?politicienLabel .
-    
-    # Données locales (insérées précédemment)
-    ?paysURI edp:latitude ?lat ;
-             edp:longitude ?lon .
-    
-    # Données enrichies (Optionnel)
+    ?paysURI edp:latitude ?lat ; edp:longitude ?lon .
     OPTIONAL { ?deplacement edp:estEnGuerreAnalyse ?guerre . }
 }
 ORDER BY ?dateRaw
 `;
 
-// --- Requête 2 : Pour la timeline des personnes ---
 const SPARQL_QUERY_PERSONNES = `
 PREFIX edp: <https://cours.iut-orsay.fr/evolutions-deplacements-politiques/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -111,7 +102,7 @@ async function fetchGraphDBData(query, queryName) {
 }
 
 // ==========================================================
-// 4. LOGIQUE GRAPHIQUE BARRES (Timeline Années)
+// 4. LOGIQUE GRAPHIQUE BARRES (Texte en NOIR)
 // ==========================================================
 function processDataForBarChart(data) {
   const countsPerYear = {};
@@ -137,6 +128,9 @@ function renderBarChart(data) {
   if (!data) return;
   const { labels, values } = processDataForBarChart(data);
   const ctx = document.getElementById("timelineChart").getContext("2d");
+
+  const textColor = "#000000"; // Texte en noir
+
   new Chart(ctx, {
     type: "bar",
     data: {
@@ -155,11 +149,18 @@ function renderBarChart(data) {
       scales: {
         y: {
           beginAtZero: true,
-          title: { display: true, text: "Nombre de voyages" },
+          title: { display: true, text: "Nombre de voyages", color: textColor },
+          ticks: { color: textColor },
         },
-        x: { title: { display: true, text: "Année" } },
+        x: {
+          title: { display: true, text: "Année", color: textColor },
+          ticks: { color: textColor },
+        },
       },
       plugins: {
+        legend: {
+          labels: { color: textColor },
+        },
         tooltip: {
           callbacks: {
             title: (context) => `Année ${context[0].label}`,
@@ -186,7 +187,7 @@ function formatDate(dateString) {
 function renderPersonneTimeline(data) {
   if (!data) return;
   const container = document.getElementById("personne-timeline-container");
-  container.innerHTML = ""; // Vider
+  container.innerHTML = "";
   data.forEach((item) => {
     const nom = item.personneLabel.value;
     const image = item.image.value;
@@ -215,7 +216,9 @@ let map;
 let markersCluster;
 
 function initMap() {
+  if (!document.getElementById("map")) return;
   map = L.map("map").setView([20, 10], 2);
+
   L.tileLayer(
     "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
     {
@@ -232,17 +235,16 @@ function initMap() {
 
 function renderMap(data) {
   if (!data || !map || !markersCluster) return;
-
-  markersCluster.clearLayers(); // Vider les anciens points
+  markersCluster.clearLayers();
 
   data.forEach((row) => {
-    if (!row.lat || !row.lon) return; // Sécurité
+    if (!row.lat || !row.lon) return;
 
     const lat = parseFloat(row.lat.value);
     const lon = parseFloat(row.lon.value);
     const nom = row.politicienLabel.value;
     const pays = row.paysLabel.value;
-    const date = row.dateRaw.value; // On garde la date brute pour l'affichage
+    const date = row.dateRaw.value;
     const guerre = row.guerre ? row.guerre.value : "Non";
     const color = getColor(nom);
 
@@ -254,7 +256,7 @@ function renderMap(data) {
     });
 
     const marker = L.marker([lat, lon], { icon: customIcon }).bindPopup(`
-                <strong>${nom}</strong><br>
+                <strong style="color: ${color}">${nom}</strong><br>
                 📍 ${pays}<br>
                 📅 ${date}<br>
                 ${guerre === "Oui" ? "⚠️ <b>Zone de guerre</b>" : ""}
@@ -267,8 +269,9 @@ function renderMap(data) {
 function renderLegend(data) {
   if (!data) return;
   const legendContainer = document.getElementById("map-legend");
-  legendContainer.innerHTML = "";
+  if (!legendContainer) return;
 
+  legendContainer.innerHTML = "";
   const presidents = [
     ...new Set(data.map((d) => d.politicienLabel.value)),
   ].sort();
@@ -289,22 +292,19 @@ function renderLegend(data) {
 // ==========================================================
 
 document.addEventListener("DOMContentLoaded", async () => {
-  // 1. Initialiser l'interface (carte)
   initMap();
 
-  // 2. Lancer les deux requêtes en parallèle
   const [deplacementsData, personnesData] = await Promise.all([
     fetchGraphDBData(SPARQL_QUERY_DEPLACEMENTS, "Déplacements"),
     fetchGraphDBData(SPARQL_QUERY_PERSONNES, "Personnes"),
   ]);
 
-  // 3. Afficher toutes les visualisations
   if (deplacementsData) {
-    renderBarChart(deplacementsData); // Graphique barre
-    renderMap(deplacementsData); // Carte
-    renderLegend(deplacementsData); // Légende de la carte
+    renderBarChart(deplacementsData);
+    renderMap(deplacementsData);
+    renderLegend(deplacementsData);
   }
   if (personnesData) {
-    renderPersonneTimeline(personnesData); // Timeline dirigeants
+    renderPersonneTimeline(personnesData);
   }
 });
