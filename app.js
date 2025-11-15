@@ -3,7 +3,7 @@
 // ==========================================================
 
 // ⚠️ REMPLACEZ CECI PAR L'URL DE VOTRE REPOSITORY GRAPHDB
-const GRAPHDB_ENDPOINT = "http://localhost:7200/repositories/test16";
+const GRAPHDB_ENDPOINT = "http://localhost:7200/repositories/evolution-deplacement-politique";
 
 // Palette de couleurs (pour la carte et la légende)
 const colors = {
@@ -30,47 +30,66 @@ function getColor(name) {
 // ==========================================================
 
 const SPARQL_QUERY_DEPLACEMENTS = `
-PREFIX edp: <https://cours.iut-orsay.fr/evolutions-deplacements-politiques/>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX edp: <https://cours.iut-orsay.fr/evolutions-deplacements-politiques/>
 
-SELECT ?dateRaw ?politicienLabel ?paysLabel ?lat ?lon ?guerre
+SELECT (COUNT(DISTINCT ?deplacement) AS ?nbDéplacement) ?guerreLabel ?politicienLabel ?paysLabel ?dateRaw ?lat ?lon
 WHERE {
-    ?deplacement a edp:Déplacement ;
-                 edp:personnalité ?personne ;
-                 edp:dateDébut ?dateRaw ;
-                 edp:pays_temp ?paysLabel ;
-                 edp:pays ?paysURI .
+    ?deplacement rdf:type             edp:Déplacement ;
+                 edp:personnalité     ?personne ;
+                 edp:dateDébut        ?dateRaw ;
+                 edp:pays_temp        ?paysLabel ;
+                 edp:pays             ?paysURI .
+
+    ?paysURI    rdf:type    edp:Pays ;
+                owl:sameAs    ?shrPays .
+    
+    OPTIONAL {
+        ?guerre     rdf:type    edp:Guerre ;
+                    rdfs:label  ?guerreLabel ;
+                    edp:lieu    ?shrPays .
+        OPTIONAL { ?guerre edp:dateDebut ?debut . }
+        OPTIONAL { ?guerre edp:dateFin ?fin . }
+        
+        FILTER ( 
+            (!bound(?debut) || ?dateRaw >= ?debut) && 
+            (!bound(?fin) || ?dateRaw <= ?fin) 
+        )
+    }
+
     ?personne rdfs:label ?politicienLabel .
     ?paysURI edp:latitude ?lat ; edp:longitude ?lon .
-    OPTIONAL { ?deplacement edp:estEnGuerreAnalyse ?guerre . }
-}
+} 
+Group By ?guerreLabel ?politicienLabel ?paysLabel ?dateRaw ?lat ?lon
 ORDER BY ?dateRaw
 `;
 
 const SPARQL_QUERY_PERSONNES = `
-PREFIX edp: <https://cours.iut-orsay.fr/evolutions-deplacements-politiques/>
-PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
 PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX edp: <https://cours.iut-orsay.fr/evolutions-deplacements-politiques/>
 
-SELECT DISTINCT ?personneLabel ?image ?dateDebut ?dateFin ?remplaceParLabel ?roleLabel
+SELECT DISTINCT ?personneLabel ?image ?dateDebut ?dateFin ?personneRemplacéLabel ?roleLabel
 WHERE {
     ?personne a edp:Personne ;
-              rdfs:label ?personneLabel ;
-              edp:image ?image ;
-              edp:fonction ?fonction .
-    ?fonction edp:dateDebut ?dateDebut ; edp:dateFin ?dateFin .
-    BIND(STR(?fonction) as ?fonctionURI)
-    BIND(STRAFTER(REPLACE(?fonctionURI, ".*/", ""), "_") as ?roleQID)
-    BIND(IRI(CONCAT(STR(wd:), ?roleQID)) as ?roleURI)
-    OPTIONAL { 
-        ?fonction edp:remplacePar ?remplaceParURI .
-        SERVICE <https://query.wikidata.org/sparql> {
-            ?remplaceParURI rdfs:label ?remplaceParLabel . FILTER(LANG(?remplaceParLabel) = "fr")
-        }
-    }
-    SERVICE <https://query.wikidata.org/sparql> {
-        ?roleURI rdfs:label ?roleLabel . FILTER(LANG(?roleLabel) = "fr")
-    }
+              	rdfs:label ?personneLabel ;
+              	edp:image ?image ;
+              	edp:fonction ?fonction .
+    
+    ?fonction 	rdfs:label	?roleLabel ;
+        		edp:dateDebut ?dateDebut ;
+    			edp:dateFin ?dateFin .
+    
+    Optional {
+        ?fonction edp:remplace ?remplace .
+        
+        ?remplacé a edp:Personne ;
+        			owl:sameAs ?remplace ;
+        			rdfs:label ?personneRemplacéLabel .
+    } 
 }
 ORDER BY ?dateDebut
 `;
@@ -193,9 +212,11 @@ function renderPersonneTimeline(data) {
     const image = item.image.value;
     const debut = formatDate(item.dateDebut.value);
     const fin = formatDate(item.dateFin.value);
-    const remplacePar = item.remplaceParLabel
-      ? item.remplaceParLabel.value
-      : "N/A";
+    const remplace = item.personneRemplacéLabel
+      ? `<p class="replaced">Remplace :<br><strong>${item.personneRemplacéLabel.value}</strong></p>`
+      : "";
+
+    
     const role = item.roleLabel ? item.roleLabel.value : "Rôle non défini";
     container.innerHTML += `
             <div class="person-card">
@@ -203,7 +224,7 @@ function renderPersonneTimeline(data) {
                 <h5>${nom}</h5>
                 <span class="role">${role}</span> 
                 <p class="dates">${debut} - ${fin}</p>
-                <p class="replaced">Successeur :<br><strong>${remplacePar}</strong></p>
+                ${remplace}
             </div>
         `;
   });
@@ -292,7 +313,8 @@ function renderMap(data) {
     const nom = row.politicienLabel.value;
     const pays = row.paysLabel.value;
     const date = row.dateRaw.value;
-    const guerre = row.guerre ? row.guerre.value : "Non";
+    const isGuerre = row.guerreLabel ? true : false;
+    const guerre = row.guerreLabel ? row.guerreLabel.value : "";
     const color = getColor(nom);
 
     const customIcon = L.divIcon({
@@ -306,7 +328,7 @@ function renderMap(data) {
                 <strong style="color: ${color}">${nom}</strong><br>
                 📍 ${pays}<br>
                 📅 ${date}<br>
-                ${guerre === "Oui" ? "⚠️ <b>Zone de guerre</b>" : ""}
+                ${isGuerre ? "⚠️ <b>Zone de guerre</b><br>" + guerre : ""}
             `);
 
     markersCluster.addLayer(marker);
