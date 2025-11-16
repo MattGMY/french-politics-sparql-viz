@@ -1,4 +1,4 @@
-const GRAPHDB_ENDPOINT = "http://127.0.0.1:7200/repositories/rcw";
+const GRAPHDB_ENDPOINT = "http://127.0.0.1:7200/repositories/edp";
 
 const colors = {
   "Charles de Gaulle": "#0d47a1",
