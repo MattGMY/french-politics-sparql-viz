@@ -62,12 +62,10 @@
             <canvas id="warPeaceChart"></canvas>
           </div>
 
-          <h4 class="title title-2">Succession des Dirigeants</h4>
           <div class="timeline-container-wrapper">
             <div id="personne-timeline-container"></div>
           </div>
 
-          <h4 class="title title-3">Carte des Déplacements</h4>
           <div class="map-filters">
             <select id="presidentFilter" onchange="updateView()">
               <option value="All">Tous les Dirigeants</option>
@@ -94,63 +92,64 @@
           </div>
         </div>
       </div>
+
+      <section class="stats-container">
+        <div class="stat-card">
+          <h3>Moyenne par dirigeant</h3>
+          <p id="stat-avg-person">-</p>
+          <span>déplacements enregistrés</span>
+        </div>
+
+        <div class="stat-card">
+          <h3>Moyenne par an</h3>
+          <p id="stat-avg-year">-</p>
+          <span>déplacements (sur les années couvertes)</span>
+        </div>
+
+        <div class="stat-card">
+          <h3>Moyenne pays en guerre</h3>
+          <p id="stat-war-trips-avg">-</p>
+          <span>déplacements par an</span>
+        </div>
+
+        <div class="stat-card">
+          <h3>CO2 (Vols Internationaux)</h3>
+          <p id="stat-co2-avg">-</p>
+          <span
+            >tonnes de CO2 / an (moyenne)<br />(en moyenne 4.8 tonnes par
+            personne dans le monde)
+          </span>
+        </div>
+      </section>
+
+      <div class="distance-chart-container-text">
+        <h4>
+          François Mitterand : L'homme qui cumule le plus de km hors de la
+          france
+        </h4>
+        <p>
+          Malgré ses 143 déplacements, Jean-Pierre Raffarin n'apparait pas sur
+          le graphique des déplacements hors de France. François Mitterand
+          affiche plus de 1 000 000 de km parcours mais ce chiffre n'est pas
+          absurde au vu de son long mandat présidentiel (1981-1995).
+        </p>
+      </div>
+      <div class="distance-chart-container">
+        <canvas id="distanceChart"></canvas>
+      </div>
+
+      <div class="pays-chart-container-text">
+        <h4>Des déplacements majoritairement français</h4>
+        <p>
+          Bien que certains dirigeants aient effectué de nombreux déplacements
+          hors de la France, la majorité des déplacements des dirigeants restent
+          concentrés en France.
+        </p>
+      </div>
+      <div class="pays-chart-container">
+        <canvas id="focusPaysChart"></canvas>
+      </div>
     </main>
-
-    <section class="stats-container">
-      <div class="stat-card">
-        <h3>Moyenne par dirigeant</h3>
-        <p id="stat-avg-person">-</p>
-        <span>déplacements enregistrés</span>
-      </div>
-
-      <div class="stat-card">
-        <h3>Moyenne par an</h3>
-        <p id="stat-avg-year">-</p>
-        <span>déplacements (sur les années couvertes)</span>
-      </div>
-
-      <div class="stat-card">
-        <h3>Moyenne pays en guerre</h3>
-        <p id="stat-war-trips-avg">-</p>
-        <span>déplacements par an</span>
-      </div>
-
-      <div class="stat-card">
-        <h3>CO2 (Vols Internationaux)</h3>
-        <p id="stat-co2-avg">-</p>
-        <span
-          >tonnes de CO2 / an (moyenne)<br />(en moyenne 4.8 tonnes par personne
-          dans le monde)
-        </span>
-      </div>
-    </section>
-
-    <div class="distance-chart-container-text">
-      <h4>
-        François Mitterand : L'homme qui cumule le plus de km hors de la france
-      </h4>
-      <p>
-        Malgré ses 143 déplacements, Jean-Pierre Raffarin n'apparait pas sur le
-        graphique des déplacements hors de France. François Mitterand affiche
-        plus de 1 000 000 de km parcours mais ce chiffre n'est pas absurde au vu
-        de son long mandat présidentiel (1981-1995).
-      </p>
-    </div>
-    <div class="distance-chart-container">
-      <canvas id="distanceChart"></canvas>
-    </div>
-
-    <div class="pays-chart-container-text">
-      <h4>Des déplacements majoritairement français</h4>
-      <p>
-        Bien que certains dirigeants aient effectué de nombreux déplacements
-        hors de la France, la majorité des déplacements des dirigeants restent
-        concentrés en France.
-      </p>
-    </div>
-    <div class="pays-chart-container">
-      <canvas id="focusPaysChart"></canvas>
-    </div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

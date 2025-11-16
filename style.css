@@ -49,7 +49,6 @@ a img,
   flex-direction: column;
   margin-top: 8vh;
   width: 60%;
-  min-width: 300px;
   height: 30vh;
   text-align: center;
   background-color: #202020;
@@ -91,7 +90,6 @@ a img,
 
 #personnes {
   position: relative;
-  min-height: 100vh;
   height: 100%;
   width: 100%;
 }
@@ -135,7 +133,7 @@ a img,
 .chart-container-text {
   width: 25%;
   position: absolute;
-  top: 420px;
+  top: 50vh;
   left: 10vw;
   font-family: "Encode Sans Condensed", sans-serif;
   font-size: 1.4em;
@@ -146,7 +144,7 @@ a img,
   height: 500px;
   padding: 2rem;
   position: absolute;
-  top: 4000px;
+  top: 480vh;
   right: 5vw;
   background-color: #ffffff;
   border-radius: 15px;
@@ -168,7 +166,7 @@ a img,
 .pays-chart-container-text {
   width: 25%;
   position: absolute;
-  top: 5100px;
+  top: 620vh;
   right: 10vw;
   font-family: "Encode Sans Condensed", sans-serif;
   font-size: 1.4em;
@@ -178,19 +176,13 @@ a img,
   background-color: #f7f7f7;
   width: 25%;
   position: absolute;
-  top: 4100px;
+  top: 490vh;
   left: 10vw;
   font-family: "Encode Sans Condensed", sans-serif;
   font-size: 1.4em;
   /* box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); */
   padding: 10px;
   border-radius: 8px;
-}
-
-.title-2 {
-  top: 950px;
-  left: 250px;
-  width: 90%;
 }
 
 .timeline-container-wrapper {
@@ -205,19 +197,12 @@ a img,
   border-radius: 10px;
 }
 
-.title-3 {
-  top: 1830px;
-  left: 330px;
-  width: 60%;
-}
-
 .map-filters {
   position: absolute;
   top: 1830px;
   left: 50%;
   transform: translateX(-25%);
   width: 90%;
-  max-width: 1400px;
   display: flex;
   gap: 1rem;
   justify-content: center;
@@ -232,7 +217,6 @@ a img,
   font-size: 1rem;
   background: #fff;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-  min-width: 160px;
 }
 
 .map-layout-container {
@@ -244,7 +228,6 @@ a img,
   flex-direction: row;
   flex-wrap: wrap;
   width: 90%;
-  max-width: 1400px;
   gap: 20px;
 }
 
@@ -323,7 +306,6 @@ a img,
 
 #legend-container {
   flex: 1;
-  min-width: 250px;
   height: 600px;
   padding: 20px;
   background: #ffffff;
@@ -383,7 +365,7 @@ a img,
   margin-top: 20px;
   margin-bottom: 20px;
   position: absolute;
-  top: 3485px;
+  top: 430vh;
   left: 15%;
 }
 
