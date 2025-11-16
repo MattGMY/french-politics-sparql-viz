@@ -102,29 +102,28 @@ a img,
   position: absolute;
 }
 
+.bar-chart{
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  position: absolute;
+  top: 30vh;
+  left: 15vw;
+  gap: 10rem;
+}
+
 .chart-title {
   font-family: "Encode Sans Condensed", sans-serif;
   font-size: 2rem;
   color: #000;
   text-align: left;
-  position: absolute;
   width: 100%;
-  left: 5vw;
-}
-
-.title-1 {
-  top: 330px;
-  left: 200px;
-  width: 45%;
 }
 
 .chart-container {
   width: 45%;
   height: 500px;
   padding: 2rem;
-  position: absolute;
-  top: 250px;
-  right: 5vw;
   background-color: #ffffff;
   border-radius: 15px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
@@ -132,52 +131,32 @@ a img,
 
 .chart-container-text {
   width: 25%;
-  position: absolute;
-  top: 50vh;
-  left: 10vw;
   font-family: "Encode Sans Condensed", sans-serif;
   font-size: 1.4em;
+}
+
+.distance-chart{
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  position: absolute;
+  top: 460vh;
+  left: 10vw;
+  gap: 15rem;
 }
 
 .distance-chart-container {
   width: 45%;
   height: 500px;
   padding: 2rem;
-  position: absolute;
-  top: 480vh;
-  right: 5vw;
   background-color: #ffffff;
   border-radius: 15px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-}
-
-.pays-chart-container {
-  width: 45%;
-  height: 500px;
-  padding: 2rem;
-  position: absolute;
-  top: 4950px;
-  left: 5vw;
-  background-color: #ffffff;
-  border-radius: 15px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-}
-
-.pays-chart-container-text {
-  width: 25%;
-  position: absolute;
-  top: 620vh;
-  right: 10vw;
-  font-family: "Encode Sans Condensed", sans-serif;
-  font-size: 1.4em;
 }
 
 .distance-chart-container-text {
   background-color: #f7f7f7;
   width: 25%;
-  position: absolute;
-  top: 490vh;
-  left: 10vw;
   font-family: "Encode Sans Condensed", sans-serif;
   font-size: 1.4em;
   /* box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); */
@@ -185,9 +164,34 @@ a img,
   border-radius: 8px;
 }
 
+.pays-chart{
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  position: absolute;
+  top: 550vh;
+  left: 10vw;
+  gap: 10rem;
+}
+
+.pays-chart-container {
+  width: 45%;
+  height: 500px;
+  padding: 2rem;
+  background-color: #ffffff;
+  border-radius: 15px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.pays-chart-container-text {
+  width: 25%;
+  font-family: "Encode Sans Condensed", sans-serif;
+  font-size: 1.4em;
+}
+
 .timeline-container-wrapper {
   position: absolute;
-  top: 1000px;
+  top: 110vh;
   left: 5vw;
   width: 90%;
   overflow-x: auto;
@@ -365,8 +369,8 @@ a img,
   margin-top: 20px;
   margin-bottom: 20px;
   position: absolute;
-  top: 430vh;
-  left: 15%;
+  top: 390vh;
+  left: 20vw;
 }
 
 .stat-card {
