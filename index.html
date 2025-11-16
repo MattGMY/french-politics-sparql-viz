@@ -1,89 +1,160 @@
 <!DOCTYPE html>
 <html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Les déplacements politique</title>
 
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Les déplacements politique</title>
+    <link rel="stylesheet" href="./style.css" />
 
-  <link rel="stylesheet" href="./style.css" />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css"
+    />
+  </head>
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
-</head>
-
-<body>
-  <main>
-    <div class="home">
-      <img src="./images/Logo déplacement politique.png" class="logo" />
-      <div class="description">
-        <h4>
-          Dans le cadre du cours
-          <span style="color: #a72103">Représentation des connaissances sur le web</span>
-          <br />de M. Joe RAAD, nous avons réalisé un projet de traitement et
-          analyse de données afin de répondre à la question de
-          <br />l'évolution des déplacements politiques en France.
-        </h4>
-        <h4 style="color: #ffffff; margin-top: 25px; font-size: 2rem">
-          Aëlig JIMENEZ & Matthieu GAYMAY
-        </h4>
+  <body>
+    <main>
+      <div class="home">
+        <img src="./images/Logo déplacement politique.png" class="logo" />
+        <div class="description">
+          <h4>
+            Dans le cadre du cours
+            <span style="color: #a72103"
+              >Représentation des connaissances sur le web</span
+            >
+            <br />de M. Joe RAAD, nous avons réalisé un projet de traitement et
+            analyse de données afin de répondre à la question de
+            <br />l'évolution des déplacements politiques en France.
+          </h4>
+          <h4 style="color: #ffffff; margin-top: 25px; font-size: 2rem">
+            Aëlig JIMENEZ & Matthieu GAYMAY
+          </h4>
+        </div>
+        <a href="#personnes">
+          <img width="50" src="./images/marqueur.png" />
+          <p>
+            Démarrer<br />
+            l'exploration
+          </p>
+        </a>
       </div>
-      <a href="#personnes">
-        <img width="50" src="./images/marqueur.png" />
-        <p>
-          Démarrer<br />
-          l'exploration
-        </p>
-      </a>
+
+      <div class="content">
+        <div id="personnes">
+          <div class="chart-container-text">
+            <h4>Une année phare : 2003</h4>
+            <p>
+              En 2003, le Premier ministre français Jean-Pierre Raffarin est la
+              personne qui a effectué le plus de déplacements sur une année :
+              143 déplacements en tout, dont 122 en France.
+            </p>
+          </div>
+          <div class="chart-container">
+            <canvas id="warPeaceChart"></canvas>
+          </div>
+
+          <h4 class="title title-2">Succession des Dirigeants</h4>
+          <div class="timeline-container-wrapper">
+            <div id="personne-timeline-container"></div>
+          </div>
+
+          <h4 class="title title-3">Carte des Déplacements</h4>
+          <div class="map-filters">
+            <select id="presidentFilter" onchange="updateView()">
+              <option value="All">Tous les Dirigeants</option>
+            </select>
+            <select id="yearFilter" onchange="updateView()">
+              <option value="All">Toutes les Années</option>
+            </select>
+
+            <select id="warFilter" onchange="updateView()">
+              <option value="All">Toutes les Zones (Guerre/Paix)</option>
+              <option value="PeaceOnly">Zones de Non Guerre</option>
+              <option value="WarOnly">Zones de Guerre Uniquement</option>
+            </select>
+          </div>
+
+          <div class="map-layout-container">
+            <div id="map-container">
+              <div id="map"></div>
+            </div>
+            <div id="legend-container">
+              <h5>Légende</h5>
+              <div id="map-legend"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <section class="stats-container">
+      <div class="stat-card">
+        <h3>Moyenne par dirigeant</h3>
+        <p id="stat-avg-person">-</p>
+        <span>déplacements enregistrés</span>
+      </div>
+
+      <div class="stat-card">
+        <h3>Moyenne par an</h3>
+        <p id="stat-avg-year">-</p>
+        <span>déplacements (sur les années couvertes)</span>
+      </div>
+
+      <div class="stat-card">
+        <h3>Moyenne pays en guerre</h3>
+        <p id="stat-war-trips-avg">-</p>
+        <span>déplacements par an</span>
+      </div>
+
+      <div class="stat-card">
+        <h3>CO2 (Vols Internationaux)</h3>
+        <p id="stat-co2-avg">-</p>
+        <span
+          >tonnes de CO2 / an (moyenne)<br />(en moyenne 4.8 tonnes par personne
+          dans le monde)
+        </span>
+      </div>
+    </section>
+
+    <div class="distance-chart-container-text">
+      <h4>
+        François Mitterand : L'homme qui cumule le plus de km hors de la france
+      </h4>
+      <p>
+        Malgré ses 143 déplacements, Jean-Pierre Raffarin n'apparait pas sur le
+        graphique des déplacements hors de France. François Mitterand affiche
+        plus de 1 000 000 de km parcours mais ce chiffre n'est pas absurde au vu
+        de son long mandat présidentiel (1981-1995).
+      </p>
+    </div>
+    <div class="distance-chart-container">
+      <canvas id="distanceChart"></canvas>
     </div>
 
-    <div class="content">
-      <div id="personnes">
-        <h4 class="title title-1">Une année phare : 2003</h4>
-        <div class="chart-container">
-          <canvas id="timelineChart"></canvas>
-        </div>
-
-        <h4 class="title title-2">Succession des Dirigeants</h4>
-        <div class="timeline-container-wrapper">
-          <div id="personne-timeline-container"></div>
-        </div>
-
-        <h4 class="title title-3">Carte des Déplacements</h4>
-
-        <div class="map-filters">
-          <select id="presidentFilter" onchange="updateView()">
-            <option value="All">Tous les Dirigeants</option>
-          </select>
-          <select id="yearFilter" onchange="updateView()">
-            <option value="All">Toutes les Années</option>
-          </select>
-
-          <select id="warFilter" onchange="updateView()">
-            <option value="All">Toutes les Zones (Guerre/Paix)</option>
-            <option value="PeaceOnly">Zones de Non Guerre</option>
-            <option value="WarOnly">Zones de Guerre Uniquement</option>
-          </select>
-        </div>
-
-        <div class="map-layout-container">
-          <div id="map-container">
-            <div id="map"></div>
-          </div>
-          <div id="legend-container">
-            <h5>Légende</h5>
-            <div id="map-legend"></div>
-          </div>
-        </div>
-      </div>
+    <div class="pays-chart-container-text">
+      <h4>Des déplacements majoritairement français</h4>
+      <p>
+        Bien que certains dirigeants aient effectué de nombreux déplacements
+        hors de la France, la majorité des déplacements des dirigeants restent
+        concentrés en France.
+      </p>
     </div>
-  </main>
+    <div class="pays-chart-container">
+      <canvas id="focusPaysChart"></canvas>
+    </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
-  <script src="./app.js"></script>
-</body>
-
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+    <script src="./app.js"></script>
+  </body>
 </html>

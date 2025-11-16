@@ -1,4 +1,4 @@
-const GRAPHDB_ENDPOINT = "http://127.0.0.1:7200/repositories/rcw";
+const GRAPHDB_ENDPOINT = "http://127.0.0.1:7200/repositories/edp";
 
 const colors = {
   "Charles de Gaulle": "#0d47a1",
@@ -12,6 +12,9 @@ const colors = {
   Autre: "#757575",
 };
 
+const COORDS_FRANCE = { lat: 47, lon: 2 };
+const CO2_FACTOR_PER_KM = 0.175;
+
 function getColor(name) {
   for (let key in colors) {
     if (name.includes(key) || key.includes(name)) return colors[key];
@@ -19,6 +22,33 @@ function getColor(name) {
   return colors["Autre"];
 }
 
+//Calcule la distance (en km) entre deux points GPS (formule Haversine).
+function getDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+function formatDate(dateString) {
+  const date = new Date(dateString);
+  return date.toLocaleDateString("fr-FR", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+/**
+ * SPARQL Queries
+ */
 const SPARQL_QUERY_DEPLACEMENTS = `
 PREFIX owl: <http://www.w3.org/2002/07/owl#>
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
@@ -27,7 +57,6 @@ PREFIX edp: <https://cours.iut-orsay.fr/evolutions-deplacements-politiques/>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 
 SELECT 
-    (COUNT(DISTINCT ?deplacement) AS ?nbDéplacement) 
     ?guerreLabel
     ?guerre
     ?politicienLabel 
@@ -39,7 +68,7 @@ SELECT
     ?lon
     ?detail
 WHERE {
-    ?deplacement rdf:type        edp:Déplacement ;
+    ?deplacement rdf:type       edp:Déplacement ;
                  edp:personnalité ?personne ;
                  edp:dateDébut    ?dateRaw ;
                  edp:pays_temp    ?paysLabel ;
@@ -62,13 +91,14 @@ WHERE {
                  owl:sameAs  ?shrPays .
     
     OPTIONAL {
-        ?guerre    rdf:type    edp:Guerre ;
-                   rdfs:label  ?guerreLabel ;
-                   edp:lieu    ?shrPays .
+        ?guerre     rdf:type    edp:Guerre ;
+                    rdfs:label  ?guerreLabel ;
+                    edp:lieu    ?shrPays .
         
         ?guerre edp:dateDebut ?debut .
         ?guerre edp:dateFin ?fin .
         
+        # transforme les date de jj/mm/aaaa en aaaa-mm-jj pour comparaison
         BIND(STR(?dateRaw) AS ?dateString)
         BIND(
             CONCAT(
@@ -94,8 +124,13 @@ PREFIX owl: <http://www.w3.org/2002/07/owl#>
 PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX edp: <https://cours.iut-orsay.fr/evolutions-deplacements-politiques/>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 
-SELECT DISTINCT ?personneLabel ?image ?dateDebut ?dateFin ?personneRemplacéLabel ?roleLabel ?personneWikidataURL
+SELECT 
+    ?personneLabel ?image ?dateDebut ?dateFin 
+    ?personneRemplacéLabel ?roleLabel ?personneWikidataURL
+    (GROUP_CONCAT(DISTINCT ?pl; SEPARATOR=", ") AS ?partis)
+    (COUNT(DISTINCT ?deplacement) AS ?nbDeplacements) # NOUVELLE LIGNE
 WHERE {
     ?personne a edp:Personne ;
               rdfs:label ?personneLabel ;
@@ -103,7 +138,7 @@ WHERE {
               edp:fonction ?fonction .
     
     OPTIONAL { ?personne owl:sameAs ?personneWikidataURL . }
-              
+                
     ?fonction   rdfs:label  ?roleLabel ;
                 edp:dateDebut ?dateDebut ;
                 edp:dateFin ?dateFin .
@@ -115,12 +150,25 @@ WHERE {
                   owl:sameAs ?remplace ;
                   rdfs:label ?personneRemplacéLabel .
     } 
+    
+    OPTIONAL {
+        ?personne edp:partie ?parti .
+        ?parti rdfs:label ?pl .
+    }
+
+    OPTIONAL {
+        ?deplacement rdf:type edp:Déplacement ;
+                     edp:personnalité ?personne .
+    }
 }
+GROUP BY ?personneLabel ?image ?dateDebut ?dateFin ?personneRemplacéLabel ?roleLabel ?personneWikidataURL
 ORDER BY ?dateDebut
 `;
 
+/**
+ * Fetch les données GraphDB
+ */
 async function fetchGraphDBData(query, queryName) {
-  console.log(`Connexion à GraphDB pour : ${queryName}`);
   const url =
     GRAPHDB_ENDPOINT + "?query=" + encodeURIComponent(query) + "&format=json";
   try {
@@ -129,10 +177,6 @@ async function fetchGraphDBData(query, queryName) {
     });
     if (!response.ok) throw new Error(`Erreur HTTP: ${response.status}`);
     const data = await response.json();
-    console.log(
-      `Données reçues pour : ${queryName}`,
-      data.results.bindings.length
-    );
     return data.results.bindings;
   } catch (error) {
     console.error(`ERREUR DE CONNEXION (${queryName}):`, error);
@@ -142,6 +186,9 @@ async function fetchGraphDBData(query, queryName) {
   }
 }
 
+/**
+ * Graphique BarChart
+ */
 function processDataForBarChart(data) {
   const countsPerYear = {};
   data.forEach((item) => {
@@ -165,61 +212,9 @@ function processDataForBarChart(data) {
   };
 }
 
-function renderBarChart(data) {
-  if (!data) return;
-  const { labels, values } = processDataForBarChart(data);
-  const ctx = document.getElementById("timelineChart").getContext("2d");
-  const textColor = "#000000";
-  new Chart(ctx, {
-    type: "bar",
-    data: {
-      labels: labels,
-      datasets: [
-        {
-          label: "Nombre de Déplacements par An",
-          data: values,
-          backgroundColor: "#a72103",
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: {
-        y: {
-          beginAtZero: true,
-          title: { display: true, text: "Nombre de voyages", color: textColor },
-          ticks: { color: textColor },
-        },
-        x: {
-          title: { display: true, text: "Année", color: textColor },
-          ticks: { color: textColor },
-        },
-      },
-      plugins: {
-        legend: {
-          labels: { color: textColor },
-        },
-        tooltip: {
-          callbacks: {
-            title: (context) => `Année ${context[0].label}`,
-            label: (context) => `${context.raw} déplacements`,
-          },
-        },
-      },
-    },
-  });
-}
-
-function formatDate(dateString) {
-  const date = new Date(dateString);
-  return date.toLocaleDateString("fr-FR", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
-
+/**
+ * Timeline Personnes
+ */
 function renderPersonneTimeline(data) {
   if (!data) return;
   const container = document.getElementById("personne-timeline-container");
@@ -233,8 +228,22 @@ function renderPersonneTimeline(data) {
       ? `<p class="replaced">Remplace :<br><strong>${item.personneRemplacéLabel.value}</strong></p>`
       : "";
     const role = item.roleLabel ? item.roleLabel.value : "Rôle non défini";
+    const partis = item.partis ? item.partis.value : null;
 
-    const url = item.personneWikidataURL ? item.personneWikidataURL.value : null;
+    const partisHtml = partis
+      ? `<p class="parti"><strong>Parti :</strong> ${partis}</p>`
+      : "";
+
+    const nbDeplacements = item.nbDeplacements
+      ? parseInt(item.nbDeplacements.value, 10)
+      : 0;
+    const labelDeplacement =
+      nbDeplacements > 1 ? "déplacements" : "déplacement";
+    const deplacementsHtml = `<p class="deplacements"><strong>${nbDeplacements}</strong> ${labelDeplacement}</p>`;
+
+    const url = item.personneWikidataURL
+      ? item.personneWikidataURL.value
+      : null;
 
     let nomHtml;
     if (url) {
@@ -248,13 +257,17 @@ function renderPersonneTimeline(data) {
                       <img src="${image}" alt="${nom}" />
                       ${nomHtml}
                       <span class="role">${role}</span> 
-                      <p class="dates">${debut} - ${fin}</p>
+                      ${partisHtml}
+                      ${deplacementsHtml} <p class="dates">${debut} - ${fin}</p>
                       ${remplace}
                   </div>
-              `;
+                `;
   });
 }
 
+/**
+ * Graph Map
+ */
 let map;
 let markersCluster;
 let allDeplacementsData = [];
@@ -300,7 +313,7 @@ function initFilters() {
   const presidents = [
     ...new Set(allDeplacementsData.map((d) => d.politicienLabel.value)),
   ].sort();
-  
+
   const years = [
     ...new Set(
       allDeplacementsData
@@ -350,11 +363,11 @@ function updateView() {
     if (selectedWar === "All") {
       warMatch = true;
     } else if (selectedWar === "PeaceOnly") {
-      warMatch = (guerre === null);
+      warMatch = guerre === null;
     } else if (selectedWar === "WarOnly") {
-      warMatch = (guerre !== null);
+      warMatch = guerre !== null;
     } else {
-      warMatch = (guerre === selectedWar);
+      warMatch = guerre === selectedWar;
     }
 
     return presMatch && yearMatch && warMatch;
@@ -393,25 +406,23 @@ function renderMap(data) {
     const isGuerre = row.guerreLabel ? true : false;
     const guerre = row.guerreLabel ? row.guerreLabel.value : "";
     const color = getColor(nom);
-    
-    const detailHtml = row.detail 
-      ? `ℹ️ ${row.detail.value}<br>` 
-      : "";
-      
+
+    const detailHtml = row.detail ? `ℹ️ ${row.detail.value}<br>` : "";
+
     const customIcon = L.divIcon({
       className: "custom-marker",
       html: `<div style="background-color:${color}; width:100%; height:100%; border-radius:50%;"></div>`,
       iconSize: [14, 14],
       iconAnchor: [7, 7],
     });
-    
+
     const marker = L.marker(coordinates, { icon: customIcon }).bindPopup(`
-                <strong style="color: ${color}">${nom}</strong><br>
-                📍 ${locationLabel}<br> 
-                ${detailHtml}
-                📅 ${date}<br>
-                ${isGuerre ? "⚠️ <b>Zone de guerre</b><br>" + guerre : ""}
-              `);
+                  <strong style="color: ${color}">${nom}</strong><br>
+                  📍 ${locationLabel}<br> 
+                  ${detailHtml}
+                  📅 ${date}<br>
+                  ${isGuerre ? "⚠️ <b>Zone de guerre</b><br>" + guerre : ""}
+                `);
     markersCluster.addLayer(marker);
   });
 }
@@ -427,27 +438,421 @@ function renderLegend(data) {
   presidents.forEach((pres) => {
     const color = getColor(pres);
     legendContainer.innerHTML += `
-                <div class="legend-item">
-                    <span class="dot" style="background-color:${color};"></span>
-                    ${pres}
-                </div>
-            `;
+                  <div class="legend-item">
+                      <span class="dot" style="background-color:${color};"></span>
+                      ${pres}
+                  </div>
+                `;
   });
 }
 
+/**
+ * Cartes stats
+ */
+function renderStatsCards(deplacementsData, personnesData) {
+  if (
+    !deplacementsData ||
+    !personnesData ||
+    deplacementsData.length === 0 ||
+    personnesData.length === 0
+  ) {
+    return;
+  }
+
+  const totalDeplacements = deplacementsData.length;
+  const totalPersonnes = personnesData.length;
+
+  const avgPerPerson = (totalDeplacements / totalPersonnes).toFixed(1);
+  document.getElementById("stat-avg-person").textContent = avgPerPerson;
+
+  const years = new Set(
+    deplacementsData
+      .map((d) => {
+        const match = d.dateRaw.value.match(/\d{4}/);
+        return match ? match[0] : null;
+      })
+      .filter((year) => year && !isNaN(year) && year > 1940 && year < 2030)
+  );
+  const nbUniqueYears = years.size;
+
+  // eviter division par zero
+  if (nbUniqueYears === 0) {
+    document.getElementById("stat-avg-year").textContent = "0";
+    document.getElementById("stat-war-trips-avg").textContent = "0";
+    document.getElementById("stat-co2-avg").textContent = "0";
+    return;
+  }
+
+  const avgPerYear = (totalDeplacements / nbUniqueYears).toFixed(1);
+  document.getElementById("stat-avg-year").textContent = avgPerYear;
+
+  const warTrips = deplacementsData.filter(
+    (d) => d.guerreLabel && d.guerreLabel.value
+  ).length;
+  const avgWarTripsPerYear = (warTrips / nbUniqueYears).toFixed(1);
+  document.getElementById("stat-war-trips-avg").textContent =
+    avgWarTripsPerYear;
+
+  let totalCO2_kg = 0;
+
+  const internationalFlights = deplacementsData.filter(
+    (d) => d.paysLabel.value !== "France" && d.lat && d.lon
+  );
+
+  let totalDistanceKm = 0;
+  internationalFlights.forEach((flight) => {
+    try {
+      const destLat = parseFloat(flight.lat.value);
+      const destLon = parseFloat(flight.lon.value);
+
+      const distance = getDistance(
+        COORDS_FRANCE.lat,
+        COORDS_FRANCE.lon,
+        destLat,
+        destLon
+      );
+      totalDistanceKm += distance * 2; // Aller-retour
+    } catch (e) {}
+  });
+
+  totalCO2_kg = totalDistanceKm * CO2_FACTOR_PER_KM;
+
+  const avgCO2_per_year_tonnes = totalCO2_kg / 1000 / nbUniqueYears;
+
+  document.getElementById("stat-co2-avg").textContent =
+    avgCO2_per_year_tonnes.toFixed(1);
+}
+
+/**
+ * Graphe BarChart Guerre/Paix
+ */
+function processDataForWarChart(data) {
+  const countsPerYear = {};
+
+  data.forEach((item) => {
+    const dateStr = item.dateRaw.value;
+    if (!dateStr) return;
+    const match = dateStr.match(/\d{4}/);
+    if (!match) return;
+    const yearStr = match[0];
+    const yearNum = parseInt(yearStr, 10);
+
+    if (!isNaN(yearNum) && yearNum > 1940 && yearNum < 2030) {
+      const year = yearStr;
+      if (!countsPerYear[year]) {
+        countsPerYear[year] = { war: 0, peace: 0 };
+      }
+
+      const isWarTrip = item.guerreLabel && item.guerreLabel.value;
+
+      if (isWarTrip) {
+        countsPerYear[year].war++;
+      } else {
+        countsPerYear[year].peace++;
+      }
+    }
+  });
+
+  const sortedYears = Object.keys(countsPerYear).sort();
+
+  return {
+    labels: sortedYears,
+    warData: sortedYears.map((year) => countsPerYear[year].war),
+    peaceData: sortedYears.map((year) => countsPerYear[year].peace),
+  };
+}
+
+function renderWarPeaceChart(data) {
+  if (!data) return;
+  const { labels, warData, peaceData } = processDataForWarChart(data);
+  const ctx = document.getElementById("warPeaceChart").getContext("2d");
+  const textColor = "#000000";
+
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: "Voyages en zone de guerre",
+          data: warData,
+          backgroundColor: "#c62828",
+        },
+        {
+          label: "Voyages en zone de paix",
+          data: peaceData,
+          backgroundColor: "#1565c0",
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: {
+          stacked: true,
+          beginAtZero: true,
+          title: { display: true, text: "Nombre de voyages", color: textColor },
+          ticks: { color: textColor },
+        },
+        x: {
+          stacked: true,
+          title: { display: true, text: "Année", color: textColor },
+          ticks: { color: textColor },
+        },
+      },
+      plugins: {
+        legend: {
+          labels: { color: textColor },
+        },
+        tooltip: {
+          mode: "index",
+        },
+      },
+    },
+  });
+}
+
+/**
+ * Graphe BarChart Focus Pays
+ */
+function processDataForFocusChart(deplacementsData, personnesData) {
+  const dirigeants = personnesData.map((p) => p.personneLabel.value);
+  const paysCounts = {};
+  deplacementsData.forEach((d) => {
+    const pays = d.paysLabel.value;
+    paysCounts[pays] = (paysCounts[pays] || 0) + 1;
+  });
+
+  const top5Pays = Object.entries(paysCounts)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 5)
+    .map(([pays]) => pays);
+
+  const datasets = {};
+  const categories = [...top5Pays, "Autre"];
+  categories.forEach((cat) => {
+    datasets[cat] = new Array(dirigeants.length).fill(0);
+  });
+
+  deplacementsData.forEach((d) => {
+    const politicien = d.politicienLabel.value;
+    let pays = d.paysLabel.value;
+
+    const dirigeantIndex = dirigeants.indexOf(politicien);
+    if (dirigeantIndex === -1) return;
+
+    if (!top5Pays.includes(pays)) {
+      pays = "Autre";
+    }
+    datasets[pays][dirigeantIndex]++;
+  });
+
+  const chartJSDatasets = Object.keys(datasets).map((pays, index) => {
+    const colors = [
+      "#2e7d32",
+      "#0d47a1",
+      "#c62828",
+      "#e65100",
+      "#6a1b9a",
+      "#757575",
+    ];
+    return {
+      label: pays,
+      data: datasets[pays],
+      backgroundColor: colors[index % colors.length],
+    };
+  });
+
+  return {
+    labels: dirigeants,
+    datasets: chartJSDatasets,
+  };
+}
+
+function renderFocusChart(deplacementsData, personnesData) {
+  if (!deplacementsData || !personnesData) return;
+
+  const { labels, datasets } = processDataForFocusChart(
+    deplacementsData,
+    personnesData
+  );
+  const ctx = document.getElementById("focusPaysChart").getContext("2d");
+  const textColor = "#000000";
+
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: labels,
+      datasets: datasets,
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          stacked: true,
+          ticks: { color: textColor },
+        },
+        y: {
+          display: false,
+          stacked: true,
+          ticks: {
+            color: textColor,
+            callback: function (value, index, values) {
+              let total = 0;
+              for (const dataset of datasets) {
+                total += dataset.data[index];
+              }
+              if (total === 0) return "0%";
+              return ((value / total) * 100).toFixed(0) + "%";
+            },
+          },
+          title: {
+            display: false,
+            text: "Proportion des voyages",
+            color: textColor,
+          },
+        },
+      },
+      plugins: {
+        legend: {
+          labels: { color: textColor },
+        },
+        tooltip: {
+          mode: "index",
+          callbacks: {
+            label: function (context) {
+              let label = context.dataset.label || "";
+              let value = context.raw;
+
+              let total = 0;
+              context.chart.data.datasets.forEach((d) => {
+                total += d.data[context.dataIndex];
+              });
+
+              const percentage = ((value / total) * 100).toFixed(1);
+              return ` ${label}: ${value} voyages (${percentage}%)`;
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+/**
+ * Graphe BarChart Distance Totale
+ */
+function processDataForDistanceChart(data) {
+  const distancePerPerson = {};
+
+  const internationalFlights = data.filter(
+    (d) => d.paysLabel.value !== "France" && d.lat && d.lon
+  );
+
+  internationalFlights.forEach((flight) => {
+    try {
+      const nom = flight.politicienLabel.value;
+      const destLat = parseFloat(flight.lat.value);
+      const destLon = parseFloat(flight.lon.value);
+
+      if (isNaN(destLat) || isNaN(destLon)) return;
+
+      const distance = getDistance(
+        COORDS_FRANCE.lat,
+        COORDS_FRANCE.lon,
+        destLat,
+        destLon
+      );
+      const roundTripDistance = distance * 2;
+
+      if (!distancePerPerson[nom]) {
+        distancePerPerson[nom] = 0;
+      }
+      distancePerPerson[nom] += roundTripDistance;
+    } catch (e) {}
+  });
+
+  const sortedData = Object.entries(distancePerPerson)
+    .map(([name, distance]) => ({ name, distance }))
+    .sort((a, b) => b.distance - a.distance);
+
+  return {
+    labels: sortedData.map((item) => item.name),
+    values: sortedData.map((item) => item.distance.toFixed(0)),
+  };
+}
+
+function renderDistanceChart(data) {
+  if (!data) return;
+  const { labels, values } = processDataForDistanceChart(data);
+  const ctx = document.getElementById("distanceChart").getContext("2d");
+  const textColor = "#000000";
+
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: "Distance Totale (km)",
+          data: values,
+          backgroundColor: "#6a1b9a",
+          borderColor: "#ffffff",
+          borderWidth: 1,
+        },
+      ],
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          title: { display: true, text: "Distance (km)", color: textColor },
+          ticks: { color: textColor },
+        },
+        y: {
+          ticks: { color: textColor },
+        },
+      },
+      plugins: {
+        legend: {
+          display: false,
+        },
+        tooltip: {
+          callbacks: {
+            label: (context) => `${context.raw} km`,
+          },
+        },
+      },
+    },
+  });
+}
+
+/**
+ * Main
+ */
 document.addEventListener("DOMContentLoaded", async () => {
   initMap();
   const [deplacementsData, personnesData] = await Promise.all([
     fetchGraphDBData(SPARQL_QUERY_DEPLACEMENTS, "Déplacements"),
     fetchGraphDBData(SPARQL_QUERY_PERSONNES, "Personnes"),
   ]);
+
   if (deplacementsData) {
     allDeplacementsData = deplacementsData;
-    renderBarChart(deplacementsData);
+    renderWarPeaceChart(deplacementsData);
     initFilters();
     updateView();
   }
   if (personnesData) {
     renderPersonneTimeline(personnesData);
+  }
+  if (deplacementsData && personnesData) {
+    renderStatsCards(allDeplacementsData, personnesData);
+    renderFocusChart(allDeplacementsData, personnesData);
+    renderDistanceChart(allDeplacementsData);
   }
 });

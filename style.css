@@ -16,7 +16,7 @@ body {
   overflow-x: hidden;
 }
 
-a{
+a {
   text-decoration: none;
 }
 
@@ -24,7 +24,7 @@ img {
   pointer-events: none;
 }
 a img,
-.person-card img{
+.person-card img {
   pointer-events: auto;
 }
 
@@ -73,20 +73,20 @@ a img,
   cursor: pointer;
   width: fit-content;
   text-decoration: none;
-}
-
-.home :hover {
-  background-color: #272727;
   transition: all 0.2s ease-in-out;
 }
 
+.home a:hover {
+  background-color: #272727;
+}
+
 .content {
-  background-image: url("./images/bg3.png");
+  background-image: url("./images/bg4.png");
   background-repeat: no-repeat;
   background-position: center top;
   background-color: #f7f7f7;
   position: relative;
-  height: 3000px;
+  height: 4900px;
 }
 
 #personnes {
@@ -102,30 +102,94 @@ a img,
   color: #000;
   text-align: left;
   position: absolute;
+}
+
+.chart-title {
+  font-family: "Encode Sans Condensed", sans-serif;
+  font-size: 2rem;
+  color: #000;
+  text-align: left;
+  position: absolute;
   width: 100%;
-  z-index: 10;
+  left: 5vw;
 }
 
 .title-1 {
-  top: 250px;
-  left: 250px;
+  top: 330px;
+  left: 200px;
   width: 45%;
 }
+
 .chart-container {
   width: 45%;
   height: 500px;
   padding: 2rem;
   position: absolute;
-  top: 187px;
+  top: 250px;
   right: 5vw;
   background-color: #ffffff;
   border-radius: 15px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
 }
 
+.chart-container-text {
+  width: 25%;
+  position: absolute;
+  top: 420px;
+  left: 10vw;
+  font-family: "Encode Sans Condensed", sans-serif;
+  font-size: 1.4em;
+}
+
+.distance-chart-container {
+  width: 45%;
+  height: 500px;
+  padding: 2rem;
+  position: absolute;
+  top: 4000px;
+  right: 5vw;
+  background-color: #ffffff;
+  border-radius: 15px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.pays-chart-container {
+  width: 45%;
+  height: 500px;
+  padding: 2rem;
+  position: absolute;
+  top: 4950px;
+  left: 5vw;
+  background-color: #ffffff;
+  border-radius: 15px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.pays-chart-container-text {
+  width: 25%;
+  position: absolute;
+  top: 5100px;
+  right: 10vw;
+  font-family: "Encode Sans Condensed", sans-serif;
+  font-size: 1.4em;
+}
+
+.distance-chart-container-text {
+  background-color: #f7f7f7;
+  width: 25%;
+  position: absolute;
+  top: 4100px;
+  left: 10vw;
+  font-family: "Encode Sans Condensed", sans-serif;
+  font-size: 1.4em;
+  /* box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); */
+  padding: 10px;
+  border-radius: 8px;
+}
+
 .title-2 {
   top: 950px;
-  left: 1050px;
+  left: 250px;
   width: 90%;
 }
 
@@ -143,7 +207,7 @@ a img,
 
 .title-3 {
   top: 1830px;
-  left: 350px;
+  left: 330px;
   width: 60%;
 }
 
@@ -151,10 +215,9 @@ a img,
   position: absolute;
   top: 1830px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-25%);
   width: 90%;
   max-width: 1400px;
-  z-index: 20;
   display: flex;
   gap: 1rem;
   justify-content: center;
@@ -296,4 +359,60 @@ a img,
   border-radius: 50%;
   border: 1px solid white;
   box-shadow: 0 0 3px rgba(0, 0, 0, 0.5);
+}
+
+.person-card .parti {
+  font-size: 0.85em;
+  color: #333;
+  margin: 8px 0;
+}
+
+.person-card .deplacements {
+  font-size: 0.9em;
+  color: #1565c0;
+  margin: 8px 0;
+  font-weight: bold;
+}
+.person-card .deplacements strong {
+  font-size: 1.1em;
+}
+
+.stats-container {
+  display: flex;
+  padding: 20px;
+  margin-top: 20px;
+  margin-bottom: 20px;
+  position: absolute;
+  top: 3485px;
+  left: 15%;
+}
+
+.stat-card {
+  background: #ffffff;
+  border-radius: 25px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  text-align: center;
+  padding: 20px;
+  margin: 10px;
+  flex-basis: 300px;
+  font-family: "Encode Sans Condensed", sans-serif;
+}
+
+.stat-card h3 {
+  margin-top: 0;
+  font-size: 1.1em;
+  color: #555;
+  font-weight: 600;
+}
+
+.stat-card p {
+  font-size: 2.5em;
+  font-weight: bold;
+  color: #a72103;
+  margin: 10px 0;
+}
+
+.stat-card span {
+  font-size: 0.9em;
+  color: #757575;
 }
